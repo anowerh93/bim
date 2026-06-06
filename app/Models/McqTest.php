@@ -69,6 +69,18 @@ class McqTest extends Model implements HasOwningOffering
         return now()->greaterThan($this->available_to);
     }
 
+    /**
+     * 'upcoming' (not open yet), 'open' (within window), or 'closed'.
+     */
+    public function availabilityStatus(): string
+    {
+        if (now()->lessThan($this->available_from)) {
+            return 'upcoming';
+        }
+
+        return $this->hasClosed() ? 'closed' : 'open';
+    }
+
     public function answersReleased(): bool
     {
         return $this->answers_released_at !== null && $this->hasClosed();

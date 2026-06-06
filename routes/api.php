@@ -37,6 +37,7 @@ Route::prefix('v1')->group(function () {
     // Authenticated routes (Sanctum). Endpoints get added here per slice.
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+        Route::get('/me', [AuthController::class, 'me'])->name('me');
         Route::get('/user', fn (Request $request) => $request->user())->name('user');
 
         // Student notice feed (enrollment-scoped) + single notice (policy-gated).
@@ -58,6 +59,7 @@ Route::prefix('v1')->group(function () {
 
         // MCQ (student-facing). Answer key is never exposed pre-submission;
         // grading, window and single-attempt are enforced server-side.
+        Route::get('/mcq-tests', [McqTestController::class, 'index'])->name('mcq.index');
         Route::get('/mcq-tests/{mcqTest}', [McqTestController::class, 'show'])->name('mcq.show');
         Route::post('/mcq-tests/{mcqTest}/submit', [McqTestController::class, 'submit'])->name('mcq.submit');
         Route::get('/mcq-tests/{mcqTest}/result', [McqTestController::class, 'result'])->name('mcq.result');

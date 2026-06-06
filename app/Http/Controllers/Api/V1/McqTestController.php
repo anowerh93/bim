@@ -4,13 +4,27 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\SubmitMcqRequest;
+use App\Http\Resources\V1\McqTestSummaryResource;
 use App\Models\McqTest;
 use App\Services\Mcq\GradingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class McqTestController extends Controller
 {
+    /**
+     * Published tests for the student's classes (list view, no questions/key).
+     */
+    public function index(Request $request, GradingService $grading): AnonymousResourceCollection
+    {
+        abort_unless($request->user()->isStudent(), 403);
+
+        return McqTestSummaryResource::collection(
+            $grading->listForStudent($request->user())->get(),
+        );
+    }
+
     /**
      * The test as the student takes it — no answer key, gated to enrolled
      * students while the window is open.

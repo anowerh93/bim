@@ -6,7 +6,9 @@ use App\Enums\EnrollmentStatus;
 use App\Models\McqAttempt;
 use App\Models\McqTest;
 use App\Models\User;
+use App\Services\Academics\ClassAccessService;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -53,6 +55,23 @@ class GradingService
                 ])->values(),
             ])->values(),
         ];
+    }
+
+    /**
+     * Published tests for the student's enrolled classes, newest window first,
+     * each eager-loaded with the student's own attempt (if any). No answer key.
+     *
+     * @return Builder<McqTest>
+     */
+    public function listForStudent(User $student): Builder
+    {
+        $offeringIds = app(ClassAccessService::class)->offeringsFor($student)->pluck('id');
+
+        return McqTest::query()
+            ->whereIn('batch_subject_id', $offeringIds)
+            ->where('is_published', true)
+            ->with(['attempts' => fn ($q) => $q->where('user_id', $student->id)])
+            ->orderByDesc('available_from');
     }
 
     /**

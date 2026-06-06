@@ -40,6 +40,14 @@ class AuthController extends Controller
     }
 
     /**
+     * GET /api/v1/me — the authenticated user's profile.
+     */
+    public function me(Request $request): UserResource
+    {
+        return new UserResource($request->user());
+    }
+
+    /**
      * POST /api/v1/logout — revoke only the token used for this request.
      */
     public function logout(Request $request): JsonResponse
