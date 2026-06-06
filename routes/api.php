@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AttachmentController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\McqTestController;
+use App\Http\Controllers\Api\V1\NoticeController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -35,6 +36,10 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/user', fn (Request $request) => $request->user())->name('user');
+
+        // Student notice feed (enrollment-scoped) + single notice (policy-gated).
+        Route::get('/notices', [NoticeController::class, 'index'])->name('notices.index');
+        Route::get('/notices/{notice}', [NoticeController::class, 'show'])->name('notices.show');
 
         // Private file download — authorized per-attachment in the controller.
         Route::get('/attachments/{attachment}/download', [AttachmentController::class, 'download'])
