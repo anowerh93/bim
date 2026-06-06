@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\OfferingController;
 use App\Http\Controllers\Api\V1\ScheduleController;
 use App\Http\Controllers\Api\V1\Teacher\NoticeController as TeacherNoticeController;
 use App\Http\Controllers\Api\V1\Teacher\OfferingController as TeacherOfferingController;
+use App\Http\Controllers\Api\V1\Teacher\ScheduleController as TeacherScheduleController;
 use App\Http\Middleware\EnsureTeacher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -80,6 +81,12 @@ Route::prefix('v1')->group(function () {
 
             Route::get('/notices', [TeacherNoticeController::class, 'index'])->name('notices.index');
             Route::post('/notices', [TeacherNoticeController::class, 'store'])->name('notices.store');
+
+            // Schedule: list/create per offering, update/delete a session.
+            Route::get('/offerings/{batchSubject}/sessions', [TeacherScheduleController::class, 'index'])->name('sessions.index');
+            Route::post('/offerings/{batchSubject}/sessions', [TeacherScheduleController::class, 'store'])->name('sessions.store');
+            Route::put('/sessions/{classSession}', [TeacherScheduleController::class, 'update'])->name('sessions.update');
+            Route::delete('/sessions/{classSession}', [TeacherScheduleController::class, 'destroy'])->name('sessions.destroy');
         });
     });
 });
