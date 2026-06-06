@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AttachmentController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\McqTestController;
 use App\Http\Controllers\Api\V1\NoticeController;
+use App\Http\Controllers\Api\V1\OfferingController;
 use App\Http\Controllers\Api\V1\ScheduleController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -45,6 +46,11 @@ Route::prefix('v1')->group(function () {
         // Student timetable (enrollment-scoped).
         Route::get('/schedule', [ScheduleController::class, 'index'])->name('schedule.index');
         Route::get('/schedule/{classSession}', [ScheduleController::class, 'show'])->name('schedule.show');
+
+        // Student classes + their syllabus and materials (policy-gated).
+        Route::get('/offerings', [OfferingController::class, 'index'])->name('offerings.index');
+        Route::get('/offerings/{batchSubject}/syllabus', [OfferingController::class, 'syllabus'])->name('offerings.syllabus');
+        Route::get('/offerings/{batchSubject}/materials', [OfferingController::class, 'materials'])->name('offerings.materials');
 
         // Private file download — authorized per-attachment in the controller.
         Route::get('/attachments/{attachment}/download', [AttachmentController::class, 'download'])
