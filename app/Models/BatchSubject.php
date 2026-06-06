@@ -2,13 +2,16 @@
 
 namespace App\Models;
 
+use App\Contracts\HasOwningOffering;
 use Database\Factories\BatchSubjectFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
-class BatchSubject extends Model
+class BatchSubject extends Model implements HasOwningOffering
 {
     /** @use HasFactory<BatchSubjectFactory> */
     use HasFactory;
@@ -37,5 +40,22 @@ class BatchSubject extends Model
     public function classSessions(): HasMany
     {
         return $this->hasMany(ClassSession::class);
+    }
+
+    /** @return HasOne<Syllabus, $this> */
+    public function syllabus(): HasOne
+    {
+        return $this->hasOne(Syllabus::class);
+    }
+
+    /** Course materials attached directly to the offering. @return MorphMany<Attachment, $this> */
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(Attachment::class, 'attachable');
+    }
+
+    public function owningOffering(): ?BatchSubject
+    {
+        return $this;
     }
 }

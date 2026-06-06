@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AttachmentController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\McqTestController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -33,5 +35,16 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/user', fn (Request $request) => $request->user())->name('user');
+
+        // Private file download — authorized per-attachment in the controller.
+        Route::get('/attachments/{attachment}/download', [AttachmentController::class, 'download'])
+            ->name('attachments.download');
+
+        // MCQ (student-facing). Answer key is never exposed pre-submission;
+        // grading, window and single-attempt are enforced server-side.
+        Route::get('/mcq-tests/{mcqTest}', [McqTestController::class, 'show'])->name('mcq.show');
+        Route::post('/mcq-tests/{mcqTest}/submit', [McqTestController::class, 'submit'])->name('mcq.submit');
+        Route::get('/mcq-tests/{mcqTest}/result', [McqTestController::class, 'result'])->name('mcq.result');
+        Route::get('/mcq-tests/{mcqTest}/review', [McqTestController::class, 'review'])->name('mcq.review');
     });
 });

@@ -16,10 +16,14 @@ use App\Models\Campus;
 use App\Models\ClassSession;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\McqTest;
 use App\Models\Notice;
 use App\Models\Subject;
+use App\Models\Syllabus;
+use App\Models\SyllabusItem;
 use App\Models\User;
 use App\Services\Enrollment\EnrollmentService;
+use App\Services\Mcq\McqService;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -143,6 +147,23 @@ class DatabaseSeeder extends Seeder
             ->first();
 
         if ($hrmOffering) {
+            // Syllabus for the HRM offering with a few items.
+            $syllabus = Syllabus::updateOrCreate(
+                ['batch_subject_id' => $hrmOffering->id],
+                ['overview' => 'Foundations of HRM: functions, recruitment, and development.'],
+            );
+
+            foreach ([
+                ['Introduction to HRM', 1],
+                ['Recruitment & Selection', 2],
+                ['Training & Development', 3],
+            ] as [$title, $order]) {
+                SyllabusItem::updateOrCreate(
+                    ['syllabus_id' => $syllabus->id, 'title' => $title],
+                    ['order' => $order],
+                );
+            }
+
             // A couple of scheduled HRM class meetings.
             foreach ([['2026-02-05', 'Introduction to HRM'], ['2026-02-12', 'Recruitment & Selection']] as [$date, $topic]) {
                 ClassSession::updateOrCreate(
@@ -155,6 +176,38 @@ class DatabaseSeeder extends Seeder
                         'status' => ClassSessionStatus::Scheduled,
                     ],
                 );
+            }
+
+            // A published MCQ test for the HRM offering (open for a week).
+            if (! McqTest::where('batch_subject_id', $hrmOffering->id)->exists()) {
+                $mcq = app(McqService::class)->create([
+                    'batch_subject_id' => $hrmOffering->id,
+                    'title' => 'HRM Basics Quiz',
+                    'instructions' => 'Choose the best answer for each question.',
+                    'available_from' => now()->subDay(),
+                    'available_to' => now()->addWeek(),
+                    'questions' => [
+                        [
+                            'question_text' => 'HRM primarily deals with?',
+                            'marks' => 1,
+                            'options' => [
+                                ['option_text' => 'People', 'is_correct' => true],
+                                ['option_text' => 'Machines', 'is_correct' => false],
+                                ['option_text' => 'Inventory', 'is_correct' => false],
+                            ],
+                        ],
+                        [
+                            'question_text' => 'Recruitment is part of?',
+                            'marks' => 1,
+                            'options' => [
+                                ['option_text' => 'Staffing', 'is_correct' => true],
+                                ['option_text' => 'Accounting', 'is_correct' => false],
+                            ],
+                        ],
+                    ],
+                ], $teacher);
+
+                app(McqService::class)->publish($mcq);
             }
 
             Notice::updateOrCreate(
