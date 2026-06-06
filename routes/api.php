@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AttachmentController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DeviceTokenController;
 use App\Http\Controllers\Api\V1\McqTestController;
 use App\Http\Controllers\Api\V1\NoticeController;
 use App\Http\Controllers\Api\V1\OfferingController;
@@ -39,6 +40,10 @@ Route::prefix('v1')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/me', [AuthController::class, 'me'])->name('me');
         Route::get('/user', fn (Request $request) => $request->user())->name('user');
+
+        // FCM device token registration / clear.
+        Route::post('/device-token', [DeviceTokenController::class, 'store'])->name('device-token.store');
+        Route::delete('/device-token', [DeviceTokenController::class, 'destroy'])->name('device-token.destroy');
 
         // Student notice feed (enrollment-scoped) + single notice (policy-gated).
         Route::get('/notices', [NoticeController::class, 'index'])->name('notices.index');

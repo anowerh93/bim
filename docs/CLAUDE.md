@@ -74,6 +74,8 @@ After Slice 6 = MVP. Stop and pilot with one real batch before Phase 2.
 
 ## Current status
 
+Phase 2 — **Device-token registration — done.** `POST /api/v1/device-token` (register/refresh) and `DELETE /api/v1/device-token` (clear) via `DeviceTokenController` + `StoreDeviceTokenRequest`, storing on `users.fcm_token`. Tests for auth/store/clear/validation.
+
 Phase 2 — **Student read API, step 4 (MCQ list + /me) — DONE; student read track complete.** `GradingService::listForStudent` (published tests in the student's classes, eager-loading their own attempt; reuses ClassAccessService) + `McqTest::availabilityStatus()` (upcoming/open/closed). `McqTestSummaryResource` (status, attempted, score, answers_released — no questions/key). `GET /api/v1/mcq-tests` (students only). `GET /api/v1/me` (UserResource via AuthController). 88 Pest tests green. **Student read API surface now covers: notices, schedule, offerings+syllabus+materials, mcq list/show/submit/result/review, /me.** Next Phase 2 tracks: device-token registration + real FCM HTTP v1 sender; teacher authoring API; then Flutter app.
 
 Phase 2 — **Student read API, step 3 (Syllabus + materials) — done.** `ClassAccessService` (offerings in a student's active batches + `isStudentEnrolledIn`). `BatchSubjectPolicy` (student enrolled / teacher own). Resources: `OfferingResource`, `SyllabusResource`, `AttachmentResource` (download_url → existing private streaming route). Endpoints: `GET /api/v1/offerings` (students only — their classes), `GET /api/v1/offerings/{batchSubject}/syllabus` (overview+items, null when none), `GET /api/v1/offerings/{batchSubject}/materials` (policy-gated). 84 Pest tests green incl. cross-class isolation. Next student-read steps: MCQ test list, `GET /me`.
