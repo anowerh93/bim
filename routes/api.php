@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\McqTestController;
 use App\Http\Controllers\Api\V1\NoticeController;
 use App\Http\Controllers\Api\V1\OfferingController;
 use App\Http\Controllers\Api\V1\ScheduleController;
+use App\Http\Controllers\Api\V1\Teacher\MaterialController as TeacherMaterialController;
 use App\Http\Controllers\Api\V1\Teacher\NoticeController as TeacherNoticeController;
 use App\Http\Controllers\Api\V1\Teacher\OfferingController as TeacherOfferingController;
 use App\Http\Controllers\Api\V1\Teacher\ScheduleController as TeacherScheduleController;
@@ -87,6 +88,10 @@ Route::prefix('v1')->group(function () {
             Route::post('/offerings/{batchSubject}/sessions', [TeacherScheduleController::class, 'store'])->name('sessions.store');
             Route::put('/sessions/{classSession}', [TeacherScheduleController::class, 'update'])->name('sessions.update');
             Route::delete('/sessions/{classSession}', [TeacherScheduleController::class, 'destroy'])->name('sessions.destroy');
+
+            // Materials: upload to an offering, delete an attachment.
+            Route::post('/offerings/{batchSubject}/materials', [TeacherMaterialController::class, 'store'])->name('materials.store');
+            Route::delete('/materials/{attachment}', [TeacherMaterialController::class, 'destroy'])->name('materials.destroy');
         });
     });
 });
