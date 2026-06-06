@@ -13,12 +13,22 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
+            // BIM internal student ID — the login identifier for students.
+            $table->string('student_id')->nullable()->unique();
             $table->string('name');
-            $table->string('email')->unique();
+            // email/phone are unique-where-present (NULLs allowed); teachers log in with these.
+            $table->string('email')->nullable()->unique();
+            $table->string('phone')->nullable()->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->string('role')->index();              // App\Enums\Role
+            $table->string('status')->default('active');  // App\Enums\UserStatus
+            $table->string('designation')->nullable();    // teachers
+            $table->string('registration_no')->nullable(); // students
+            $table->text('fcm_token')->nullable();        // device token for push (set at login)
             $table->rememberToken();
             $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {

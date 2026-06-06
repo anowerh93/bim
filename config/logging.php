@@ -118,6 +118,16 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Dedicated channel for push fan-out so notification failures are easy
+        // to isolate from the main application log.
+        'push' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/push.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('LOG_DAILY_DAYS', 14),
+            'replace_placeholders' => true,
+        ],
+
         'null' => [
             'driver' => 'monolog',
             'handler' => NullHandler::class,

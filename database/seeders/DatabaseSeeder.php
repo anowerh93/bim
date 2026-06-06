@@ -2,24 +2,171 @@
 
 namespace Database\Seeders;
 
+use App\Enums\BatchStatus;
+use App\Enums\ClassSessionStatus;
+use App\Enums\CourseType;
+use App\Enums\NoticeScope;
+use App\Enums\Role;
+use App\Enums\Shift;
+use App\Enums\Status;
+use App\Enums\UserStatus;
+use App\Models\Batch;
+use App\Models\BatchSubject;
+use App\Models\Campus;
+use App\Models\ClassSession;
+use App\Models\Course;
+use App\Models\Enrollment;
+use App\Models\Notice;
+use App\Models\Subject;
 use App\Models\User;
+use App\Services\Enrollment\EnrollmentService;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
     /**
-     * Seed the application's database.
+     * A full, realistic BIM slice for local/staging. Idempotent — safe to re-run.
+     * All accounts use password "password".
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // --- People (admin / teacher / student) ---------------------------------
+        $admin = User::updateOrCreate(
+            ['email' => 'admin@bim.test'],
+            [
+                'name' => 'BIM Authority',
+                'role' => Role::Admin,
+                'status' => UserStatus::Active,
+                'password' => Hash::make('password'),
+            ],
+        );
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $campus = Campus::updateOrCreate(
+            ['name' => 'Dhaka Campus'],
+            ['address' => '4 Sobhanbag, Mirpur Road, Dhaka-1207', 'status' => Status::Active],
+        );
+
+        $teacher = User::updateOrCreate(
+            ['email' => 'teacher@bim.test'],
+            [
+                'name' => 'Counsellor Karim',
+                'phone' => '01700000001',
+                'campus_id' => $campus->id,
+                'role' => Role::Teacher,
+                'status' => UserStatus::Active,
+                'designation' => 'Management Counsellor',
+                'password' => Hash::make('password'),
+            ],
+        );
+
+        $student = User::updateOrCreate(
+            ['student_id' => 'BIM-100001'],
+            [
+                'name' => 'Participant Rahim',
+                'email' => 'student@bim.test',
+                'phone' => '01800000001',
+                'campus_id' => $campus->id,
+                'role' => Role::Student,
+                'status' => UserStatus::Active,
+                'registration_no' => 'REG-2026-0001',
+                'password' => Hash::make('password'),
+            ],
+        );
+
+        // --- Catalogue (course + curriculum) ------------------------------------
+        $course = Course::updateOrCreate(
+            ['code' => 'PGDHRM'],
+            [
+                'title' => 'Post Graduate Diploma in Human Resource Management',
+                'type' => CourseType::Pgd,
+                'duration_months' => 12,
+                'description' => 'Flagship HR programme at BIM.',
+                'status' => Status::Active,
+            ],
+        );
+
+        $subjectsData = [
+            ['code' => '101', 'title' => 'Principles of Management', 'order' => 1],
+            ['code' => '102', 'title' => 'Human Resource Management', 'order' => 2],
+            ['code' => '103', 'title' => 'Organizational Behavior', 'order' => 3],
+            ['code' => '104', 'title' => 'Business Communication', 'order' => 4],
+        ];
+
+        $subjects = collect($subjectsData)->map(fn (array $data) => Subject::updateOrCreate(
+            ['course_id' => $course->id, 'code' => $data['code']],
+            ['title' => $data['title'], 'credit' => 3.0, 'marks' => 100, 'part' => 'Part-I', 'order' => $data['order']],
+        ));
+
+        // --- Running batch (the cohort) -----------------------------------------
+        $batch = Batch::updateOrCreate(
+            ['course_id' => $course->id, 'campus_id' => $campus->id, 'session' => 'Jan 2026', 'shift' => Shift::Evening],
+            [
+                'name' => 'PGDHRM Dhaka Evening Jan-2026',
+                'start_date' => '2026-01-15',
+                'end_date' => '2027-01-14',
+                'status' => BatchStatus::Running,
+            ],
+        );
+
+        // Offer every subject in the batch; assign Karim to HRM (102).
+        $subjects->each(function (Subject $subject) use ($batch, $teacher) {
+            BatchSubject::updateOrCreate(
+                ['batch_id' => $batch->id, 'subject_id' => $subject->id],
+                ['teacher_id' => $subject->code === '102' ? $teacher->id : null],
+            );
+        });
+
+        // Enroll the student through the domain service (idempotent guard).
+        if (! Enrollment::where('batch_id', $batch->id)->where('user_id', $student->id)->exists()) {
+            app(EnrollmentService::class)->enroll($batch, $student, rollNo: '01');
+        }
+
+        // A published institute-wide notice and a class-scoped draft. (We set
+        // published_at directly here to avoid dispatching push during seeding.)
+        Notice::updateOrCreate(
+            ['title' => 'Welcome to the BIM Course App'],
+            [
+                'author_id' => $admin->id,
+                'body' => 'The new BIM course app is now live for all participants.',
+                'scope' => NoticeScope::Institute,
+                'scope_id' => null,
+                'published_at' => now(),
+            ],
+        );
+
+        $hrmOffering = BatchSubject::where('batch_id', $batch->id)
+            ->where('teacher_id', $teacher->id)
+            ->first();
+
+        if ($hrmOffering) {
+            // A couple of scheduled HRM class meetings.
+            foreach ([['2026-02-05', 'Introduction to HRM'], ['2026-02-12', 'Recruitment & Selection']] as [$date, $topic]) {
+                ClassSession::updateOrCreate(
+                    ['batch_subject_id' => $hrmOffering->id, 'scheduled_date' => $date],
+                    [
+                        'topic' => $topic,
+                        'start_time' => '18:00',
+                        'end_time' => '19:30',
+                        'room' => 'Room 301',
+                        'status' => ClassSessionStatus::Scheduled,
+                    ],
+                );
+            }
+
+            Notice::updateOrCreate(
+                ['title' => 'HRM class rescheduled'],
+                [
+                    'author_id' => $teacher->id,
+                    'body' => 'This week\'s HRM class moves to Thursday 6pm.',
+                    'scope' => NoticeScope::BatchSubject,
+                    'scope_id' => $hrmOffering->id,
+                    'published_at' => null,
+                ],
+            );
+        }
     }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AuthController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -22,8 +23,15 @@ Route::prefix('v1')->group(function () {
         'time' => now()->toIso8601String(),
     ]))->name('ping');
 
+    // Public auth. Login is the only way in — there is no registration route.
+    // Strictly throttled per-IP + per-identifier (see AppServiceProvider).
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:login')
+        ->name('login');
+
     // Authenticated routes (Sanctum). Endpoints get added here per slice.
     Route::middleware('auth:sanctum')->group(function () {
+        Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/user', fn (Request $request) => $request->user())->name('user');
     });
 });
