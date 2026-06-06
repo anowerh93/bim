@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    // Firebase Cloud Messaging (HTTP v1). The service-account JSON lives OUTSIDE
+    // git; FCM_CREDENTIALS is an absolute path to it. When unset, the app falls
+    // back to LogFcmSender (no real sends).
+    'fcm' => [
+        'project_id' => env('FCM_PROJECT_ID'),
+        'credentials' => env('FCM_CREDENTIALS'),
+    ],
+
 ];

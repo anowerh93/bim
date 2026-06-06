@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Services\Notice\Contracts\FcmSender;
+use App\Services\Notice\Fcm\FcmHttpSender;
+use App\Services\Notice\Fcm\GoogleAccessToken;
 use App\Services\Notice\LogFcmSender;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -16,12 +18,19 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Phase 1 logs pushes instead of sending them. Phase 2 swaps this for
-        // the real FCM HTTP v1 client (authenticated with the service-account key).
-        $this->app->bind(
-            FcmSender::class,
-            LogFcmSender::class,
-        );
+        // Use the real FCM HTTP v1 sender when configured (project id + a
+        // readable service-account key); otherwise log pushes (dev/Phase 1).
+        $this->app->bind(FcmSender::class, function () {
+            $config = config('services.fcm');
+
+            if (! empty($config['project_id']) && ! empty($config['credentials']) && is_file($config['credentials'])) {
+                $credentials = json_decode((string) file_get_contents($config['credentials']), true);
+
+                return new FcmHttpSender(new GoogleAccessToken($credentials), $config['project_id']);
+            }
+
+            return new LogFcmSender;
+        });
     }
 
     public function boot(): void
