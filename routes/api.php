@@ -7,6 +7,9 @@ use App\Http\Controllers\Api\V1\McqTestController;
 use App\Http\Controllers\Api\V1\NoticeController;
 use App\Http\Controllers\Api\V1\OfferingController;
 use App\Http\Controllers\Api\V1\ScheduleController;
+use App\Http\Controllers\Api\V1\Teacher\NoticeController as TeacherNoticeController;
+use App\Http\Controllers\Api\V1\Teacher\OfferingController as TeacherOfferingController;
+use App\Http\Middleware\EnsureTeacher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -69,5 +72,14 @@ Route::prefix('v1')->group(function () {
         Route::post('/mcq-tests/{mcqTest}/submit', [McqTestController::class, 'submit'])->name('mcq.submit');
         Route::get('/mcq-tests/{mcqTest}/result', [McqTestController::class, 'result'])->name('mcq.result');
         Route::get('/mcq-tests/{mcqTest}/review', [McqTestController::class, 'review'])->name('mcq.review');
+
+        // Teacher authoring API (teachers + admins; per-offering ownership
+        // enforced in the services/controllers).
+        Route::prefix('teacher')->name('teacher.')->middleware(EnsureTeacher::class)->group(function () {
+            Route::get('/offerings', [TeacherOfferingController::class, 'index'])->name('offerings.index');
+
+            Route::get('/notices', [TeacherNoticeController::class, 'index'])->name('notices.index');
+            Route::post('/notices', [TeacherNoticeController::class, 'store'])->name('notices.store');
+        });
     });
 });
