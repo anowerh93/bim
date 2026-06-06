@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AttachmentController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\McqTestController;
 use App\Http\Controllers\Api\V1\NoticeController;
+use App\Http\Controllers\Api\V1\ScheduleController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -40,6 +41,10 @@ Route::prefix('v1')->group(function () {
         // Student notice feed (enrollment-scoped) + single notice (policy-gated).
         Route::get('/notices', [NoticeController::class, 'index'])->name('notices.index');
         Route::get('/notices/{notice}', [NoticeController::class, 'show'])->name('notices.show');
+
+        // Student timetable (enrollment-scoped).
+        Route::get('/schedule', [ScheduleController::class, 'index'])->name('schedule.index');
+        Route::get('/schedule/{classSession}', [ScheduleController::class, 'show'])->name('schedule.show');
 
         // Private file download — authorized per-attachment in the controller.
         Route::get('/attachments/{attachment}/download', [AttachmentController::class, 'download'])
