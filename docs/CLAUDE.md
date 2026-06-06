@@ -74,6 +74,14 @@ After Slice 6 = MVP. Stop and pilot with one real batch before Phase 2.
 
 ## Current status
 
+Phase 2 — **Teacher authoring API — DONE; Phase 2 backend complete.** All teacher endpoints under `/api/v1/teacher` (EnsureTeacher middleware = teachers/admins; per-offering ownership via `OwnsOffering` trait + the existing service guards), reusing the domain services so rules are written once:
+- `GET /teacher/offerings` — the teacher's classes.
+- Notices: `GET/POST /teacher/notices` (post a class notice → publishes + queues push to that class).
+- Schedule: `GET/POST /teacher/offerings/{bs}/sessions`, `PUT/DELETE /teacher/sessions/{id}` (ScheduleService).
+- Materials: `POST /teacher/offerings/{bs}/materials`, `DELETE /teacher/materials/{id}` (MaterialService, private disk).
+- MCQ: `GET/POST /teacher/mcq-tests`, `PUT /teacher/mcq-tests/{id}`, `POST .../publish`, `POST .../release-answers`, `GET .../results` (McqService; "exactly one correct option" enforced; results roster).
+New resources `McqTestTeacherResource`, `McqResultResource`. **113 Pest tests green.** Every teacher action is ownership-guarded (cross-teacher 403 tested across notices/schedule/materials/mcq). **Backend MVP + Phase 2 (student read API, device tokens, real FCM, teacher authoring) all complete — only the Flutter app remains (separate session/codebase).**
+
 Phase 2 — **Real FCM HTTP v1 sender — done.** `GoogleAccessToken` (service-account JWT-bearer → OAuth2 access token, openssl-signed, cached; no extra Composer dep) and `FcmHttpSender` (one v1 message per token, clears UNREGISTERED/NOT_FOUND/INVALID_ARGUMENT tokens, logs other failures to the `push` channel). Bound in AppServiceProvider: real sender when `services.fcm` (FCM_PROJECT_ID + readable FCM_CREDENTIALS path) is set, else `LogFcmSender`. `.env.example` + config/services entries added; key path stays out of git. Tests use a throwaway RSA key + `Http::fake` (token mint, per-token send, dead-token cleanup, empty-noop). The whole notice→queue→FCM loop is now real once credentials are provided.
 
 Phase 2 — **Device-token registration — done.** `POST /api/v1/device-token` (register/refresh) and `DELETE /api/v1/device-token` (clear) via `DeviceTokenController` + `StoreDeviceTokenRequest`, storing on `users.fcm_token`. Tests for auth/store/clear/validation.

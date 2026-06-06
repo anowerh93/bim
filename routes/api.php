@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\NoticeController;
 use App\Http\Controllers\Api\V1\OfferingController;
 use App\Http\Controllers\Api\V1\ScheduleController;
 use App\Http\Controllers\Api\V1\Teacher\MaterialController as TeacherMaterialController;
+use App\Http\Controllers\Api\V1\Teacher\McqTestController as TeacherMcqTestController;
 use App\Http\Controllers\Api\V1\Teacher\NoticeController as TeacherNoticeController;
 use App\Http\Controllers\Api\V1\Teacher\OfferingController as TeacherOfferingController;
 use App\Http\Controllers\Api\V1\Teacher\ScheduleController as TeacherScheduleController;
@@ -92,6 +93,14 @@ Route::prefix('v1')->group(function () {
             // Materials: upload to an offering, delete an attachment.
             Route::post('/offerings/{batchSubject}/materials', [TeacherMaterialController::class, 'store'])->name('materials.store');
             Route::delete('/materials/{attachment}', [TeacherMaterialController::class, 'destroy'])->name('materials.destroy');
+
+            // MCQ authoring: build/update, publish, release answers, view results.
+            Route::get('/mcq-tests', [TeacherMcqTestController::class, 'index'])->name('mcq.index');
+            Route::post('/mcq-tests', [TeacherMcqTestController::class, 'store'])->name('mcq.store');
+            Route::put('/mcq-tests/{mcqTest}', [TeacherMcqTestController::class, 'update'])->name('mcq.update');
+            Route::post('/mcq-tests/{mcqTest}/publish', [TeacherMcqTestController::class, 'publish'])->name('mcq.publish');
+            Route::post('/mcq-tests/{mcqTest}/release-answers', [TeacherMcqTestController::class, 'releaseAnswers'])->name('mcq.release');
+            Route::get('/mcq-tests/{mcqTest}/results', [TeacherMcqTestController::class, 'results'])->name('mcq.results');
         });
     });
 });
